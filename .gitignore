@@ -9,3 +9,4 @@ node_modules/
 wp-content/
 vendor/
 notes.md
+.phpunit.result.cache

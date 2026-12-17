@@ -3,9 +3,13 @@
     "version": "v6.0.0",
     "description": "A WPGraphQL Extension that adds support for Yoast SEO",
     "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1",
+        "test": "wp-env run tests-cli --env-cwd=wp-content/plugins/wp-graphql-yoast-seo vendor/bin/phpunit",
         "prettier": "prettier wp-graphql-yoast-seo.php --write",
-        "prepare": "husky"
+        "prepare": "husky",
+        "test:env:start": "wp-env start",
+        "test:env:stop": "wp-env stop",
+        "wp-env": "wp-env",
+        "test:update-snapshots": "wp-env run tests-cli --env-cwd=wp-content/plugins/wp-graphql-yoast-seo env WP_GQL_SEO_UPDATE_SNAPSHOTS=1 vendor/bin/phpunit --filter SchemaSnapshotTest"
     },
     "repository": {
         "type": "git",
@@ -18,6 +22,7 @@
     "homepage": "https://github.com/ashhitch/wp-graphql-yoast-seo#readme",
     "devDependencies": {
         "@prettier/plugin-php": "^0.25.0",
+        "@wordpress/env": "^12.4.1",
         "husky": ">=8.0.1",
         "lint-staged": ">=13.0.1",
         "prettier": "^3.7.4"

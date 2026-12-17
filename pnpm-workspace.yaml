@@ -1,0 +1,3 @@
+allowBuilds:
+    # Optional native helper pulled in by @wordpress/env; not needed to run it.
+    fs-ext-extra-prebuilt: false
