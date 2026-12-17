@@ -177,10 +177,10 @@ docker-compose up -d
 - Comprehensive testing setup
 
 ### Testing
-- PHPUnit test suite
+- PHPUnit integration suite in `tests/`, run inside `@wordpress/env` (`pnpm test:env:start && pnpm test`)
 - GraphQL query testing via GraphiQL
-- Docker-based testing environment
-- Automated CI/CD pipeline
+- Docker-based development environment (`docker-compose`)
+- CI: PHPCS and PHPUnit workflows on pushes and PRs to `master`
 
 ## Performance Considerations
 

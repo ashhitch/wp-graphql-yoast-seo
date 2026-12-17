@@ -6,6 +6,7 @@
 	<!-- Exclude Composer vendor directory. -->
 	<exclude-pattern>*/.git/*</exclude-pattern>
 	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
 	<exclude-pattern>*/wp-content/*</exclude-pattern>
 	<exclude-pattern>*/wp-config.php</exclude-pattern>
 
@@ -22,9 +23,21 @@
 		<exclude name="WordPressVIPMinimum.Functions.RestrictedFunctions.attachment_url_to_postid_attachment_url_to_postid"/>
 	</rule>
 
-	<!-- Tests for PHP version compatibility -->
-	<rule ref="PHPCompatibilityWP">
-		<config name="testVersion" value="7.0-"/>
+	<!-- The PHPUnit bootstrap runs outside WordPress: it reports to STDERR, includes the
+	     core test library by path and drops stale Yoast tables directly. -->
+	<rule ref="WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_fwrite">
+		<exclude-pattern>tests/bootstrap.php</exclude-pattern>
 	</rule>
+	<rule ref="WordPressVIPMinimum.Files.IncludingFile.UsingVariable">
+		<exclude-pattern>tests/bootstrap.php</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude-pattern>tests/bootstrap.php</exclude-pattern>
+	</rule>
+
+	<!-- Tests for PHP version compatibility -->
+	<!-- <config> is only read at the top level of a ruleset, not inside <rule>. -->
+	<config name="testVersion" value="7.0-"/>
+	<rule ref="PHPCompatibilityWP"/>
 
   </ruleset>

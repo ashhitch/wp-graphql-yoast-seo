@@ -99,6 +99,7 @@ Before you begin, make sure you have installed:
 1. **Make your code changes** to the plugin files in your local repository.
 
 2. **Test your changes**:
+    - Run the automated test suite (see [Running the tests](#running-the-tests))
     - Visit http://localhost:8000 to access the WordPress admin
     - You can use tools like [GraphiQL](https://github.com/wp-graphql/wp-graphql) (included with WPGraphQL) to test your GraphQL queries
 3. **Restart containers if needed**:
@@ -146,6 +147,23 @@ This plugin follows WordPress Coding Standards. Before submitting a pull request
     ```sh
     composer run phpcbf
     ```
+
+    `phpcbf` exits with code 1 when it has fixed files, so Composer reports the script as failed; that is expected. Pass a path to check or fix a single file, e.g. `composer run phpcs -- includes/resolvers/taxonomy.php`.
+
+### Running the tests
+
+The PHPUnit integration suite runs real GraphQL queries against WordPress with WPGraphQL and Yoast SEO loaded. It uses [`@wordpress/env`](https://www.npmjs.com/package/@wordpress/env) (Docker), separate from the `docker-compose` stack above. WordPress, WPGraphQL and Yoast versions are pinned in `.wp-env.json`.
+
+```sh
+composer install
+pnpm install
+pnpm test:env:start   # first run downloads WordPress and the plugins
+pnpm test             # run the whole suite
+pnpm test -- --filter TermSeoTest   # run one test class
+pnpm test:env:stop
+```
+
+Tests live in `tests/` and extend `WP_GQL_SEO_TestCase` (`tests/TestCase.php`), which provides `graphql_query()` and helpers to create posts and terms with Yoast meta. CI runs the suite on every push and pull request to `master`.
 
 ### GraphQL Testing
 

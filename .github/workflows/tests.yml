@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+    push:
+        branches:
+            - master
+    pull_request:
+        branches:
+            - master
+
+jobs:
+    phpunit:
+        name: PHPUnit (WP 7.2, WPGraphQL 2.31.0, Yoast 29.1)
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            # Composer runs on the host because wp-env bind-mounts the plugin,
+            # vendor/ included. PHP 7.4 matches composer.json's platform pin and
+            # the phpcs job. The tests themselves run on the PHP of wp-env's
+            # tests-cli container (phpVersion in .wp-env.json, currently 8.2),
+            # so this job is NOT PHP 7.4 test coverage.
+            - name: Setup PHP (Composer only)
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '7.4'
+                  tools: composer
+
+            - name: Install Composer dependencies
+              run: composer install --no-progress --prefer-dist
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+
+            - name: Install Node dependencies
+              run: pnpm install --frozen-lockfile
+
+            # WordPress, WPGraphQL and Yoast versions are pinned in .wp-env.json.
+            # TODO: add a matrix covering the minimum supported versions
+            # (readme.txt: WP 5.0 / PHP 7.1; WPGraphQL 2.x itself needs WP 6.0 / PHP 7.4).
+            - name: Start wp-env
+              run: pnpm test:env:start
+
+            - name: Run PHPUnit
+              run: pnpm test

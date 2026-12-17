@@ -17,14 +17,25 @@
         "automattic/vipwpcs": "^3.1",
         "wp-coding-standards/wpcs": "^3.4",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-        "squizlabs/php_codesniffer": "^3.13"
-    },
-    "require": {
+        "squizlabs/php_codesniffer": "^3.13",
+        "phpunit/phpunit": "^9.6",
+        "yoast/phpunit-polyfills": "^2.0",
         "phpcompatibility/phpcompatibility-wp": "^2.1"
+    },
+    "scripts": {
+        "phpcs": "phpcs",
+        "phpcbf": "phpcbf"
+    },
+    "scripts-descriptions": {
+        "phpcs": "Lint with PHPCS using phpcs.xml (WordPress VIP + PHPCompatibility, PHP 7.0+).",
+        "phpcbf": "Auto-fix PHPCS issues (exits 1 when it fixed files)."
     },
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "platform": {
+            "php": "7.4"
         }
     },
     "extra": {
