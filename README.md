@@ -165,6 +165,14 @@ pnpm test:env:stop
 
 Tests live in `tests/` and extend `WP_GQL_SEO_TestCase` (`tests/TestCase.php`), which provides `graphql_query()` and helpers to create posts and terms with Yoast meta. CI runs the suite on every push and pull request to `master`.
 
+`tests/SchemaSnapshotTest.php` compares the plugin's GraphQL schema (every `SEO*` type plus the `seo` / `isPrimary` fields it adds to other types, without descriptions) against `tests/snapshots/seo-schema.txt`, so renaming, removing or retyping a field fails the suite. After an intentional schema change, or after bumping the versions in `.wp-env.json`, regenerate the snapshot and commit it alongside the change:
+
+```sh
+pnpm test:update-snapshots
+```
+
+The snapshot doesn't cover fields added to core types under names other than `seo` / `isPrimary`, or WooCommerce-only fields (`Product.seo`).
+
 ### GraphQL Testing
 
 To test your GraphQL queries with the WPGraphQL Yoast SEO plugin:

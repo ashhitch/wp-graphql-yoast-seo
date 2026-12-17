@@ -8,7 +8,8 @@
         "prepare": "husky",
         "test:env:start": "wp-env start",
         "test:env:stop": "wp-env stop",
-        "wp-env": "wp-env"
+        "wp-env": "wp-env",
+        "test:update-snapshots": "wp-env run tests-cli --env-cwd=wp-content/plugins/wp-graphql-yoast-seo env WP_GQL_SEO_UPDATE_SNAPSHOTS=1 vendor/bin/phpunit --filter SchemaSnapshotTest"
     },
     "repository": {
         "type": "git",
