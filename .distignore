@@ -10,6 +10,7 @@
 /.vscode
 /.wordpress-org
 /node_modules
+/tests
 /vendor
 /wp-content
 
@@ -23,6 +24,10 @@
 Dockerfile
 docker-compose.yml
 composer.json
+.wp-env.json
+phpunit.xml.dist
+.phpunit.result.cache
+pnpm-workspace.yaml
 composer.lock
 package.json
 phpcs.xml
@@ -33,6 +38,7 @@ wp-config.php
 
 # Docs not required in the production plugin
 AGENTS.md
+CLAUDE.md
 CHANGELOG.md
 README.md
 contributors.svg

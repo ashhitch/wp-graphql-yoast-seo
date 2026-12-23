@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `pageInfo { seo { schema { raw } } }` now returns the archive schema of the connection's own post type (e.g. `books { pageInfo { seo } }` returns the Book archive). Previously the field was only registered on WPGraphQL's generic `WPPageInfo` interface via the `page` post type, so every connection returned the Page archive data and the per-post-type registrations never applied.
+
+### Changed
+
+- `pageInfo.seo` is now `null` on connections whose nodes are not a single post type (users, terms, comments, menus, `contentNodes`, …) and on WPGraphQL versions that don't generate `<Type>ConnectionPageInfo` interfaces; it previously returned the Page archive data there (usually `"[]"`).
+
+### Added
+
+- PHPUnit integration suite run via `@wordpress/env` (`pnpm test`), with a GraphQL schema snapshot test (`pnpm test:update-snapshots`) and a Tests CI workflow.
+- PHPCS: `testVersion` now set at the ruleset top level so PHPCompatibility checks actually run; `composer run phpcs` / `phpcbf` scripts; lint packages moved to `require-dev`.
+
 ## [6.0.0] - 2026-11-01
 
 ### Fixed

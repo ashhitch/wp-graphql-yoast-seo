@@ -1,0 +1,12 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/wp-env.json",
+    "core": "https://wordpress.org/wordpress-7.2.zip",
+    "phpVersion": "8.2",
+    "plugins": [
+        "https://downloads.wordpress.org/plugin/wp-graphql.2.31.0.zip",
+        "https://downloads.wordpress.org/plugin/wordpress-seo.29.1.zip"
+    ],
+    "mappings": {
+        "wp-content/plugins/wp-graphql-yoast-seo": "."
+    }
+}
