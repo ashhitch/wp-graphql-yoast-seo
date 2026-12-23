@@ -52,6 +52,7 @@ tests_add_filter('Yoast\WP\SEO\should_index_indexables', '__return_true');
 tests_add_filter('init', function () {
     register_post_type('book', [
         'public' => true,
+        'has_archive' => true,
         'label' => 'Books',
         'show_in_graphql' => true,
         'graphql_single_name' => 'book',

@@ -194,35 +194,75 @@ add_action('graphql_register_types', function () {
         },
     ]);
 
-    // Register post type page info schema fields
+    // Post type archive schema on connection pageInfo, e.g. `posts { pageInfo { seo } }`.
+    // WPGraphQL has a single generic WPPageInfo interface, so the field lives there and the
+    // resolver works out the connection's post type from the `<Type>ConnectionPageInfo`
+    // interface the concrete pageInfo type implements.
+    $page_info_post_types = [];
     $post_types = \WPGraphQL::get_allowed_post_types();
     if (!empty($post_types) && is_array($post_types)) {
         foreach ($post_types as $post_type) {
             $post_type_object = get_post_type_object($post_type);
 
-            if (isset($post_type_object->graphql_single_name)):
-                // register field on edge for archive
-                $name = 'WP' . ucfirst($post_type_object->graphql_single_name) . 'Info';
+            if (isset($post_type_object->graphql_single_name)) {
+                $type_name = class_exists('\WPGraphQL\Utils\Utils')
+                    ? \WPGraphQL\Utils\Utils::format_type_name($post_type_object->graphql_single_name)
+                    : ucfirst($post_type_object->graphql_single_name);
 
-                register_graphql_field($name, 'seo', [
-                    'type' => 'SEOPostTypePageInfo',
-                    'description' => sprintf(
-                        // translators: %s is the post type singular name.
-                        __('Raw schema for %s', 'wp-graphql-yoast-seo'),
-                        $post_type_object->graphql_single_name
-                    ),
-                    'resolve' => function () use ($post_type) {
-                        $meta = YoastSEO()->meta->for_post_type_archive($post_type);
-                        $schemaArray = $meta !== false ? $meta->schema : [];
-
-                        return [
-                            'schema' => [
-                                'raw' => wp_json_encode($schemaArray, JSON_UNESCAPED_SLASHES),
-                            ],
-                        ];
-                    },
-                ]);
-            endif;
+                $page_info_post_types[$type_name . 'ConnectionPageInfo'] = $post_type;
+            }
         }
     }
+
+    register_graphql_field('WPPageInfo', 'seo', [
+        'type' => 'SEOPostTypePageInfo',
+        'description' => __(
+            'Raw schema for the archive of the post type this connection returns. Null for connections that do not return a single post type.',
+            'wp-graphql-yoast-seo'
+        ),
+        'resolve' => function ($source, array $args, AppContext $context, $info) use ($page_info_post_types) {
+            $post_type = wp_gql_seo_page_info_post_type($info->parentType, $page_info_post_types);
+            if (null === $post_type) {
+                return null;
+            }
+
+            $meta = YoastSEO()->meta->for_post_type_archive($post_type);
+            $schemaArray = $meta !== false ? $meta->schema : [];
+
+            return [
+                'schema' => [
+                    'raw' => wp_json_encode($schemaArray, JSON_UNESCAPED_SLASHES),
+                ],
+            ];
+        },
+    ]);
 });
+
+/**
+ * Find the post type a connection's pageInfo type belongs to.
+ *
+ * @param mixed $page_info_type        The concrete pageInfo object type being resolved.
+ * @param array $page_info_post_types  Map of `<Type>ConnectionPageInfo` interface name => post type.
+ * @return string|null Post type name, or null if the connection is not for a single post type.
+ */
+function wp_gql_seo_page_info_post_type($page_info_type, array $page_info_post_types)
+{
+    static $memo = [];
+
+    if (!($page_info_type instanceof \GraphQL\Type\Definition\ObjectType)) {
+        return null;
+    }
+
+    $key = $page_info_type->name;
+    if (!array_key_exists($key, $memo)) {
+        $memo[$key] = null;
+        foreach ($page_info_type->getInterfaces() as $interface) {
+            if (isset($page_info_post_types[$interface->name])) {
+                $memo[$key] = $page_info_post_types[$interface->name];
+                break;
+            }
+        }
+    }
+
+    return $memo[$key];
+}
