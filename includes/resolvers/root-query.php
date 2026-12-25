@@ -74,6 +74,7 @@ add_action('graphql_register_types', function () {
 
             // Same check as Yoast's own conditional for registering the endpoints.
             $aggregationEnabled = ($all['enable_schema_aggregation_endpoint'] ?? false) === true;
+            $llmsTxtEnabled = ($all['enable_llms_txt'] ?? false) === true;
 
             return [
                 'contentTypes' => $contentTypes,
@@ -202,6 +203,13 @@ add_action('graphql_register_types', function () {
                         return $aggregationEnabled
                             ? wp_gql_seo_get_schema_aggregation_raw($args['contentType'], $args['page'] ?? 1, $context)
                             : null;
+                    },
+                ],
+                'llmsTxt' => [
+                    'enabled' => $llmsTxtEnabled,
+                    'url' => $llmsTxtEnabled ? home_url('llms.txt') : null,
+                    'content' => function () use ($llmsTxtEnabled) {
+                        return $llmsTxtEnabled ? wp_gql_seo_get_llms_txt_content() : null;
                     },
                 ],
             ];

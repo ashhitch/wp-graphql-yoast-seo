@@ -483,6 +483,30 @@ add_action('graphql_register_types', function () {
         ],
     ]);
 
+    register_graphql_object_type('SEOLlmsTxt', [
+        'description' => __('The Yoast SEO llms.txt data', 'wp-graphql-yoast-seo'),
+        'fields' => [
+            'enabled' => [
+                'type' => 'Boolean',
+                'description' => __('Whether the llms.txt feature is enabled in Yoast SEO', 'wp-graphql-yoast-seo'),
+            ],
+            'url' => [
+                'type' => 'String',
+                'description' => __(
+                    'The URL of the llms.txt file. Null when the feature is disabled.',
+                    'wp-graphql-yoast-seo'
+                ),
+            ],
+            'content' => [
+                'type' => 'String',
+                'description' => __(
+                    'The content of the llms.txt file. Null when the feature is disabled or the file cannot be found.',
+                    'wp-graphql-yoast-seo'
+                ),
+            ],
+        ],
+    ]);
+
     register_graphql_object_type('SEOConfig', [
         'description' => __('The Yoast SEO site level configuration data', 'wp-graphql-yoast-seo'),
         'fields' => [
@@ -501,6 +525,7 @@ add_action('graphql_register_types', function () {
             'taxonomyArchives' => ['type' => 'SEOTaxonomyTypes'],
             'advanced' => ['type' => 'SEOAdvanced'],
             'schemaAggregation' => ['type' => 'SEOSchemaAggregation'],
+            'llmsTxt' => ['type' => 'SEOLlmsTxt'],
         ],
     ]);
 
