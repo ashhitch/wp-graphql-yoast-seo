@@ -158,6 +158,11 @@ add_action('graphql_register_types', function () {
                     'siteUrl' => wp_gql_seo_format_string(apply_filters('wp_gql_seo_site_url', get_site_url())),
                     'homeUrl' => wp_gql_seo_format_string(apply_filters('wp_gql_seo_home_url', get_home_url())),
                     'inLanguage' => wp_gql_seo_format_string(get_bloginfo('language')),
+                    // On by default, including in Yoast versions without the setting.
+                    'enabled' => boolval($all['enable_schema'] ?? true),
+                    'alternateSiteName' => wp_gql_seo_format_string($all['alternate_website_name'] ?? null),
+                    'companyAlternateName' => wp_gql_seo_format_string($all['company_alternate_name'] ?? null),
+                    'policies' => wp_gql_seo_build_schema_policies($all, $context),
                 ],
                 'redirects' => function () use ($mappedRedirects) {
                     $redirectsObj = class_exists('WPSEO_Redirect_Option') ? new WPSEO_Redirect_Option() : false;

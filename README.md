@@ -557,6 +557,52 @@ query GetSeoConfig {
 }
 ```
 
+### Site Identity and Publishing Policies
+
+```graphql
+query GetSiteIdentity {
+    seo {
+        schema {
+            enabled
+            siteName
+            alternateSiteName
+            companyName
+            companyAlternateName
+            policies {
+                publishingPrinciples {
+                    uri
+                    ... on NodeWithTitle {
+                        title
+                    }
+                }
+                ownershipFundingInfo {
+                    uri
+                }
+                actionableFeedback {
+                    uri
+                }
+                corrections {
+                    uri
+                }
+                ethics {
+                    uri
+                }
+                diversity {
+                    uri
+                }
+                diversityStaffingReport {
+                    uri
+                }
+            }
+        }
+    }
+}
+```
+
+-   `enabled` is the Yoast SEO setting for schema output. It doesn't reflect schema turned off in code.
+-   A policy is `null` when no page is chosen, or when the page is unpublished, password protected or not available in GraphQL.
+-   The organization email, phone number and VAT, tax and other business IDs are not exposed, as sites may not have made them public.
+
 ### Schema Aggregation
 
 Returns the combined, deduplicated schema for a whole content type. This needs Yoast SEO 27.1 or later with its Schema Aggregation feature turned on; `enabled` is `false` and the other fields are `null` when it is off.

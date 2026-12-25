@@ -921,3 +921,61 @@ function wp_gql_seo_get_llms_txt_content()
 
     return $content;
 }
+
+/**
+ * Build the publishing policy pages for GraphQL schema.
+ *
+ * @param array      $all     All Yoast SEO options.
+ * @param AppContext $context The GraphQL AppContext for deferred loading.
+ * @return array Map of field name => closure that loads the page.
+ */
+function wp_gql_seo_build_schema_policies($all, $context)
+{
+    $options = [
+        'publishingPrinciples' => 'publishing_principles_id',
+        'ownershipFundingInfo' => 'ownership_funding_info_id',
+        'actionableFeedback' => 'actionable_feedback_policy_id',
+        'corrections' => 'corrections_policy_id',
+        'ethics' => 'ethics_policy_id',
+        'diversity' => 'diversity_policy_id',
+        'diversityStaffingReport' => 'diversity_staffing_report_id',
+    ];
+
+    $policies = [];
+    foreach ($options as $field => $option) {
+        $post_id = absint($all[$option] ?? 0);
+        $policies[$field] = function () use ($post_id, $context) {
+            return wp_gql_seo_load_public_post($post_id, $context);
+        };
+    }
+
+    return $policies;
+}
+
+/**
+ * Load a post for GraphQL, only if everyone can read it.
+ *
+ * Yoast leaves out policy pages that are unpublished or password protected, so they are
+ * left out here for every user, including those who could otherwise read them. WPGraphQL's
+ * loader doesn't check that the post type is exposed, so that is checked as well.
+ *
+ * @param int        $post_id The post ID, or 0 for none.
+ * @param AppContext $context The GraphQL AppContext for deferred loading.
+ * @return \GraphQL\Deferred|null
+ */
+function wp_gql_seo_load_public_post($post_id, $context)
+{
+    // get_post(0) returns the current post.
+    $post = $post_id ? get_post($post_id) : null;
+
+    if (
+        !$post ||
+        'publish' !== $post->post_status ||
+        '' !== $post->post_password ||
+        !in_array($post->post_type, \WPGraphQL::get_allowed_post_types(), true)
+    ) {
+        return null;
+    }
+
+    return $context->get_loader('post')->load_deferred($post_id);
+}
