@@ -583,6 +583,28 @@ query GetSchemaAggregation {
 -   Yoast sets the page size (1,000 posts, or 100 for products). Change it with Yoast's `wpseo_schema_aggregator_per_page` and `wpseo_schema_aggregator_per_page_big` filters.
 -   One request can read up to 5 different pages. Change this with the `wp_gql_seo_schema_aggregation_max_pages` filter.
 
+### llms.txt
+
+Returns the llms.txt file Yoast SEO generates, so a headless front end can serve it from its own domain.
+
+```graphql
+query GetLlmsTxt {
+    seo {
+        llmsTxt {
+            enabled
+            url
+            content
+        }
+    }
+}
+```
+
+-   All fields except `enabled` are `null` when the feature is off in Yoast SEO.
+-   `url` uses the WordPress home URL (Site Address).
+-   `content` is read from the file on the server, without its byte order mark. A file you wrote or edited yourself is returned as it is.
+-   `content` is `null` while `enabled` is `true` if the file doesn't exist, for example because Yoast SEO couldn't write to the server. On multisite, or when the file is in a folder that could belong to another site (such as the document root when your site is at `example.com/blog`), it is also `null` if the file isn't the one Yoast SEO last wrote for that site. That includes files edited by hand.
+-   If Yoast SEO writes the file somewhere else through its `wpseo_llmstxt_filesystem_path` filter, the same filter is used to find it.
+
 ### contentNode and nodeByUri
 
 ```graphql

@@ -93,6 +93,7 @@ type SEOConfig {
   advanced: SEOAdvanced
   breadcrumbs: SEOBreadcrumbs
   contentTypes: SEOContentTypes
+  llmsTxt: SEOLlmsTxt
   meta: SEOGlobalMeta
   openGraph: SEOOpenGraph
   redirects: [SEORedirect]
@@ -180,6 +181,12 @@ type SEOGlobalMetaSearch {
 type SEOHead {
   html: String
   json: String
+}
+
+type SEOLlmsTxt {
+  content: String
+  enabled: Boolean
+  url: String
 }
 
 type SEOOpenGraph {

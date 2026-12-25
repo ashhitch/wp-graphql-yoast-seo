@@ -775,3 +775,149 @@ function wp_gql_seo_get_schema_aggregation_raw($post_type, $page, $context)
 
     return $results[$key];
 }
+
+/**
+ * Normalize a directory path so that paths can be compared.
+ *
+ * @param string $directory The directory.
+ * @return string The path with forward slashes and a trailing slash.
+ */
+function wp_gql_seo_normalize_directory($directory)
+{
+    return trailingslashit(wp_normalize_path($directory));
+}
+
+/**
+ * List the directories that can hold the site's llms.txt file.
+ *
+ * Yoast uses get_home_path(), or the document root if that isn't writable. The former
+ * relies on the running script being in wp-admin when the home and site URLs differ,
+ * so the home directory is worked out from the URLs here instead.
+ *
+ * A directory is trusted if a llms.txt file in it is served at this site's home URL.
+ * In any other directory the file could belong to a different site.
+ *
+ * @param string $home          The home URL.
+ * @param string $siteurl       The site URL.
+ * @param string $abspath       The WordPress directory.
+ * @param string $document_root The server's document root, or an empty string.
+ * @return array Map of directory => whether it is trusted, in order of preference.
+ */
+function wp_gql_seo_get_llms_txt_directories($home, $siteurl, $abspath, $document_root)
+{
+    $home = untrailingslashit(set_url_scheme($home, 'http'));
+    $siteurl = untrailingslashit(set_url_scheme($siteurl, 'http'));
+    $abspath = wp_gql_seo_normalize_directory($abspath);
+    $directories = [];
+
+    if (0 === strcasecmp($home, $siteurl)) {
+        $directories[$abspath] = true;
+    } elseif (0 === stripos($siteurl, $home . '/')) {
+        // WordPress is in its own directory, e.g. example.com and example.com/wp.
+        $sub_path = trailingslashit(substr($siteurl, strlen($home)));
+        if (strtolower(substr($abspath, -strlen($sub_path))) === strtolower($sub_path)) {
+            $directories[trailingslashit(substr($abspath, 0, -strlen($sub_path)))] = true;
+        }
+    }
+
+    if ('' !== $document_root) {
+        $document_root = wp_gql_seo_normalize_directory($document_root);
+        $home_path = trim((string) wp_parse_url($home, PHP_URL_PATH), '/');
+        $directories[$document_root] = !empty($directories[$document_root]) || '' === $home_path;
+    }
+
+    if (!isset($directories[$abspath])) {
+        $directories[$abspath] = false;
+    }
+
+    return $directories;
+}
+
+/**
+ * Find the site's llms.txt file and read it.
+ *
+ * @param array  $directories Map of directory => whether it is trusted.
+ * @param string $hash        MD5 hash of the file Yoast last wrote for this site, or an empty string.
+ * @return string|null The file Yoast wrote, else a file in a trusted directory, else null.
+ */
+function wp_gql_seo_find_llms_txt(array $directories, $hash)
+{
+    $fallback = null;
+
+    foreach ($directories as $directory => $trusted) {
+        $file = $directory . 'llms.txt';
+
+        // Directories outside open_basedir raise a warning, which would end up in the response.
+        // phpcs:disable Generic.PHP.NoSilencedErrors, WordPressVIPMinimum.Performance.FetchingRemoteData
+        $content = @is_file($file) ? @file_get_contents($file) : false;
+        // phpcs:enable
+
+        if (false === $content) {
+            continue;
+        }
+
+        if ('' !== $hash && md5($content) === $hash) {
+            return $content;
+        }
+
+        if ($trusted && null === $fallback) {
+            $fallback = $content;
+        }
+    }
+
+    return $fallback;
+}
+
+/**
+ * Get the content of the site's llms.txt file.
+ *
+ * @return string|null
+ */
+function wp_gql_seo_get_llms_txt_content()
+{
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- A server path, used as Yoast does.
+    $document_root = !empty($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : '';
+    $candidates = wp_gql_seo_get_llms_txt_directories(
+        get_option('home'),
+        get_option('siteurl'),
+        ABSPATH,
+        $document_root
+    );
+
+    $directories = [];
+    foreach ($candidates as $candidate => $trusted) {
+        // Yoast's own filter for the directory it writes the file to.
+        $directory = apply_filters('wpseo_llmstxt_filesystem_path', $candidate);
+        if (!is_string($directory) || '' === $directory) {
+            continue;
+        }
+
+        // A directory set through the filter was chosen for this site.
+        $directory = wp_gql_seo_normalize_directory($directory);
+        $trusted = $trusted || $directory !== $candidate;
+
+        // Sites in a network share these directories, so only the hash tells their files apart.
+        $directories[$directory] = !is_multisite() && ($trusted || !empty($directories[$directory]));
+    }
+
+    // Matches Populate_File_Command_Handler::CONTENT_HASH_OPTION in Yoast.
+    $content = wp_gql_seo_find_llms_txt($directories, (string) get_option('wpseo_llms_txt_content_hash', ''));
+    if (null === $content) {
+        return null;
+    }
+
+    // Yoast starts the file with a byte order mark, which is only useful in a file.
+    if (0 === strpos($content, "\xEF\xBB\xBF")) {
+        $content = substr($content, 3);
+    }
+
+    // Invalid UTF-8 can't be encoded as JSON and would break the whole response, so drop it.
+    if (!preg_match('//u', $content)) {
+        $content = htmlspecialchars_decode(
+            htmlspecialchars($content, ENT_NOQUOTES | ENT_IGNORE, 'UTF-8'),
+            ENT_NOQUOTES
+        );
+    }
+
+    return $content;
+}
