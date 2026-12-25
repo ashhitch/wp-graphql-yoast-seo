@@ -199,6 +199,43 @@ add_action('graphql_register_types', function () {
         ],
     ]);
 
+    register_graphql_object_type('SEOSchemaPolicies', [
+        'description' => __(
+            'The publishing policy pages chosen in the Yoast SEO settings. A policy is null when no page is chosen, or when the page is unpublished, password protected or not available in GraphQL.',
+            'wp-graphql-yoast-seo'
+        ),
+        'fields' => [
+            'publishingPrinciples' => [
+                'type' => 'ContentNode',
+                'description' => __('The publishing principles page', 'wp-graphql-yoast-seo'),
+            ],
+            'ownershipFundingInfo' => [
+                'type' => 'ContentNode',
+                'description' => __('The ownership and funding information page', 'wp-graphql-yoast-seo'),
+            ],
+            'actionableFeedback' => [
+                'type' => 'ContentNode',
+                'description' => __('The actionable feedback policy page', 'wp-graphql-yoast-seo'),
+            ],
+            'corrections' => [
+                'type' => 'ContentNode',
+                'description' => __('The corrections policy page', 'wp-graphql-yoast-seo'),
+            ],
+            'ethics' => [
+                'type' => 'ContentNode',
+                'description' => __('The ethics policy page', 'wp-graphql-yoast-seo'),
+            ],
+            'diversity' => [
+                'type' => 'ContentNode',
+                'description' => __('The diversity policy page', 'wp-graphql-yoast-seo'),
+            ],
+            'diversityStaffingReport' => [
+                'type' => 'ContentNode',
+                'description' => __('The diversity staffing report page', 'wp-graphql-yoast-seo'),
+            ],
+        ],
+    ]);
+
     register_graphql_object_type('SEOSchema', [
         'description' => __('The Yoast SEO schema data', 'wp-graphql-yoast-seo'),
         'fields' => [
@@ -213,6 +250,25 @@ add_action('graphql_register_types', function () {
             'siteUrl' => ['type' => 'String'],
             'homeUrl' => ['type' => 'String'],
             'inLanguage' => ['type' => 'String'],
+            'enabled' => [
+                'type' => 'Boolean',
+                'description' => __(
+                    'Whether schema output is enabled in the Yoast SEO settings',
+                    'wp-graphql-yoast-seo'
+                ),
+            ],
+            'alternateSiteName' => [
+                'type' => 'String',
+                'description' => __('The alternate website name', 'wp-graphql-yoast-seo'),
+            ],
+            'companyAlternateName' => [
+                'type' => 'String',
+                'description' => __('The alternate organization name', 'wp-graphql-yoast-seo'),
+            ],
+            'policies' => [
+                'type' => 'SEOSchemaPolicies',
+                'description' => __('The publishing policy pages', 'wp-graphql-yoast-seo'),
+            ],
         ],
     ]);
 

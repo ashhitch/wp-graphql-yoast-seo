@@ -236,14 +236,18 @@ type SEORobots {
 }
 
 type SEOSchema {
+  alternateSiteName: String
+  companyAlternateName: String
   companyLogo: MediaItem
   companyName: String
   companyOrPerson: String
+  enabled: Boolean
   homeUrl: String
   inLanguage: String
   logo: MediaItem
   personLogo: MediaItem
   personName: String
+  policies: SEOSchemaPolicies
   siteName: String
   siteUrl: String
   wordpressSiteName: String
@@ -260,6 +264,16 @@ type SEOSchemaAggregationMapEntry {
   lastModified: String
   page: Int
   url: String
+}
+
+type SEOSchemaPolicies {
+  actionableFeedback: ContentNode
+  corrections: ContentNode
+  diversity: ContentNode
+  diversityStaffingReport: ContentNode
+  ethics: ContentNode
+  ownershipFundingInfo: ContentNode
+  publishingPrinciples: ContentNode
 }
 
 type SEOSocial {
