@@ -557,6 +557,32 @@ query GetSeoConfig {
 }
 ```
 
+### Schema Aggregation
+
+Returns the combined, deduplicated schema for a whole content type. This needs Yoast SEO 27.1 or later with its Schema Aggregation feature turned on; `enabled` is `false` and the other fields are `null` when it is off.
+
+```graphql
+query GetSchemaAggregation {
+    seo {
+        schemaAggregation {
+            enabled
+            map {
+                contentType
+                page
+                url
+                lastModified
+            }
+            raw(contentType: POST, page: 1)
+        }
+    }
+}
+```
+
+-   `map` lists the available pages for each content type. Its URLs point to the WordPress REST API.
+-   `raw` is a JSON string. It is `"[]"` past the last page, and `null` for content types excluded from search results.
+-   Yoast sets the page size (1,000 posts, or 100 for products). Change it with Yoast's `wpseo_schema_aggregator_per_page` and `wpseo_schema_aggregator_per_page_big` filters.
+-   One request can read up to 5 different pages. Change this with the `wp_gql_seo_schema_aggregation_max_pages` filter.
+
 ### contentNode and nodeByUri
 
 ```graphql

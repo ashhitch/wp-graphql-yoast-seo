@@ -563,3 +563,215 @@ function wp_gql_seo_build_taxonomy_data($taxonomies, $all, $context)
 
     return $carry;
 }
+
+/**
+ * Request one of Yoast's schema aggregator REST endpoints internally.
+ *
+ * Going through the REST route keeps Yoast's own validation, noindex checks and
+ * caching. Yoast changes the post and query globals while it collects schema, so
+ * it is given a throwaway query and the caller's globals are always put back.
+ *
+ * @param string $path Path below `/yoast/v1/schema-aggregator/`.
+ * @return WP_REST_Response
+ */
+function wp_gql_seo_request_schema_aggregator($path)
+{
+    $names = [
+        'wp_query',
+        'post',
+        'id',
+        'authordata',
+        'currentday',
+        'currentmonth',
+        'page',
+        'pages',
+        'multipage',
+        'more',
+        'numpages',
+    ];
+
+    $saved = [];
+    foreach ($names as $name) {
+        if (array_key_exists($name, $GLOBALS)) {
+            $saved[$name] = $GLOBALS[$name];
+        }
+    }
+
+    try {
+        $GLOBALS['wp_query'] = new WP_Query(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+        return rest_do_request(new WP_REST_Request('GET', '/yoast/v1/schema-aggregator/' . $path));
+    } finally {
+        foreach ($names as $name) {
+            if (array_key_exists($name, $saved)) {
+                $GLOBALS[$name] = $saved[$name]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+            } else {
+                unset($GLOBALS[$name]);
+            }
+        }
+    }
+}
+
+/**
+ * Get the post type and page number from a schema map URL.
+ *
+ * Matches on the REST route rather than the URL structure, so it works with pretty
+ * and plain permalinks and with a filtered REST prefix.
+ *
+ * @param string $url The URL.
+ * @return array|null Array with `post_type` and `page`, or null if the URL is not a schema page.
+ */
+function wp_gql_seo_parse_schema_aggregation_url($url)
+{
+    $pattern = '~schema-aggregator/get-schema/([a-z0-9_-]+)(?:/(\d+))?(?:[/?&#]|$)~';
+    if (!preg_match($pattern, rawurldecode($url), $matches)) {
+        return null;
+    }
+
+    return [
+        'post_type' => $matches[1],
+        'page' => !empty($matches[2]) ? (int) $matches[2] : 1,
+    ];
+}
+
+/**
+ * Get the pages of aggregated schema listed in Yoast's schema map.
+ *
+ * @param \WPGraphQL\AppContext $context The GraphQL AppContext, used to cache per request.
+ * @return array
+ * @throws \GraphQL\Error\UserError If the schema map cannot be read.
+ */
+function wp_gql_seo_get_schema_aggregation_map($context)
+{
+    // Holding the context, not its hash, means a later request can't match a reused ID.
+    static $cached_context = null;
+    static $map = null;
+
+    if ($cached_context !== $context) {
+        $cached_context = $context;
+        // Stays false if reading fails, so aliases don't repeat a failing request.
+        $map = false;
+        $map = wp_gql_seo_read_schema_aggregation_map();
+    }
+
+    if (false === $map) {
+        throw new \GraphQL\Error\UserError(
+            esc_html__('The Yoast SEO schema map could not be read.', 'wp-graphql-yoast-seo')
+        );
+    }
+
+    return $map;
+}
+
+/**
+ * Read and parse Yoast's schema map, leaving out post types that aren't in GraphQL.
+ *
+ * @return array|false The map entries, or false if the map cannot be read.
+ */
+function wp_gql_seo_read_schema_aggregation_map()
+{
+    $response = wp_gql_seo_request_schema_aggregator('get-xml');
+    $xml = $response->get_data();
+    $loaded = false;
+
+    if (!$response->is_error() && is_string($xml) && '' !== $xml && class_exists('DOMDocument')) {
+        $document = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $document->loadXML($xml, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+    }
+
+    if (!$loaded) {
+        return false;
+    }
+
+    $allowed_post_types = \WPGraphQL::get_allowed_post_types();
+    $entries = [];
+
+    foreach ($document->getElementsByTagName('url') as $node) {
+        $loc = $node->getElementsByTagName('loc')->item(0);
+        $lastmod = $node->getElementsByTagName('lastmod')->item(0);
+        $url = $loc ? trim($loc->textContent) : '';
+        $parsed = wp_gql_seo_parse_schema_aggregation_url($url);
+
+        if (null === $parsed || !in_array($parsed['post_type'], $allowed_post_types, true)) {
+            continue;
+        }
+
+        $entries[] = [
+            'contentType' => $parsed['post_type'],
+            'page' => $parsed['page'],
+            'url' => $url,
+            'lastModified' => $lastmod ? trim($lastmod->textContent) : null,
+        ];
+    }
+
+    return $entries;
+}
+
+/**
+ * Get a page of Yoast's aggregated schema as JSON.
+ *
+ * @param string                $post_type Post type name.
+ * @param int                   $page      Page number, starting at 1.
+ * @param \WPGraphQL\AppContext $context   The GraphQL AppContext, used to cache per request.
+ * @return string|null JSON, or null if Yoast excludes the post type from search results.
+ * @throws \GraphQL\Error\UserError If the page is invalid, too many pages are requested or Yoast fails.
+ */
+function wp_gql_seo_get_schema_aggregation_raw($post_type, $page, $context)
+{
+    static $cached_context = null;
+    static $results = [];
+
+    if ($page < 1) {
+        throw new \GraphQL\Error\UserError(
+            esc_html__('The schema aggregation page must be 1 or higher.', 'wp-graphql-yoast-seo')
+        );
+    }
+
+    if ($cached_context !== $context) {
+        $cached_context = $context;
+        $results = [];
+    }
+
+    $key = $post_type . '/' . $page;
+
+    if (!array_key_exists($key, $results)) {
+        /**
+         * Filters how many different pages of aggregated schema one GraphQL request can
+         * read. Each page can hold schema for up to 1000 posts, so aliases add up quickly.
+         *
+         * @param int $max_pages Maximum number of pages. Default 5.
+         */
+        $max_pages = (int) apply_filters('wp_gql_seo_schema_aggregation_max_pages', 5);
+
+        if (count($results) >= $max_pages) {
+            throw new \GraphQL\Error\UserError(
+                sprintf(
+                    /* translators: %d: maximum number of pages. */
+                    esc_html__('A request can read at most %d pages of aggregated schema.', 'wp-graphql-yoast-seo'),
+                    (int) $max_pages
+                )
+            );
+        }
+
+        // Stays false if generation fails, so aliases don't repeat a failing request.
+        $results[$key] = false;
+        $response = wp_gql_seo_request_schema_aggregator('get-schema/' . $key);
+
+        if (!$response->is_error()) {
+            $results[$key] = wp_json_encode($response->get_data(), JSON_UNESCAPED_SLASHES);
+        } elseif ('wpseo_post_type_not_indexable' === $response->as_error()->get_error_code()) {
+            $results[$key] = null;
+        }
+    }
+
+    if (false === $results[$key]) {
+        throw new \GraphQL\Error\UserError(
+            esc_html__('The Yoast SEO aggregated schema could not be generated.', 'wp-graphql-yoast-seo')
+        );
+    }
+
+    return $results[$key];
+}

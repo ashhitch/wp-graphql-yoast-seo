@@ -97,6 +97,7 @@ type SEOConfig {
   openGraph: SEOOpenGraph
   redirects: [SEORedirect]
   schema: SEOSchema
+  schemaAggregation: SEOSchemaAggregation
   social: SEOSocial
   taxonomyArchives: SEOTaxonomyTypes
   webmaster: SEOWebmaster
@@ -239,6 +240,19 @@ type SEOSchema {
   siteName: String
   siteUrl: String
   wordpressSiteName: String
+}
+
+type SEOSchemaAggregation {
+  enabled: Boolean
+  map: [SEOSchemaAggregationMapEntry]
+  raw(contentType: ContentTypeEnum!, page: Int = 1): String
+}
+
+type SEOSchemaAggregationMapEntry {
+  contentType: ContentTypeEnum
+  lastModified: String
+  page: Int
+  url: String
 }
 
 type SEOSocial {
