@@ -423,6 +423,66 @@ add_action('graphql_register_types', function () {
         ],
     ]);
 
+    register_graphql_object_type('SEOSchemaAggregationMapEntry', [
+        'description' => __('A page of aggregated schema listed in the Yoast SEO schema map', 'wp-graphql-yoast-seo'),
+        'fields' => [
+            'contentType' => [
+                'type' => 'ContentTypeEnum',
+                'description' => __('The content type the page of schema covers', 'wp-graphql-yoast-seo'),
+            ],
+            'page' => [
+                'type' => 'Int',
+                'description' => __('The page number, for use with the `raw` field', 'wp-graphql-yoast-seo'),
+            ],
+            'url' => [
+                'type' => 'String',
+                'description' => __('The Yoast SEO REST API URL of the page of schema', 'wp-graphql-yoast-seo'),
+            ],
+            'lastModified' => [
+                'type' => 'String',
+                'description' => __('When content on the page was last modified', 'wp-graphql-yoast-seo'),
+            ],
+        ],
+    ]);
+
+    register_graphql_object_type('SEOSchemaAggregation', [
+        'description' => __('The Yoast SEO schema aggregation data', 'wp-graphql-yoast-seo'),
+        'fields' => [
+            'enabled' => [
+                'type' => 'Boolean',
+                'description' => __(
+                    'Whether the schema aggregation endpoint is enabled in Yoast SEO',
+                    'wp-graphql-yoast-seo'
+                ),
+            ],
+            'map' => [
+                'type' => ['list_of' => 'SEOSchemaAggregationMapEntry'],
+                'description' => __(
+                    'The available pages of aggregated schema. Null when schema aggregation is disabled.',
+                    'wp-graphql-yoast-seo'
+                ),
+            ],
+            'raw' => [
+                'type' => 'String',
+                'description' => __(
+                    'A page of aggregated schema as a JSON string. Null when schema aggregation is disabled or the content type is excluded from search results.',
+                    'wp-graphql-yoast-seo'
+                ),
+                'args' => [
+                    'contentType' => [
+                        'type' => ['non_null' => 'ContentTypeEnum'],
+                        'description' => __('The content type to return schema for', 'wp-graphql-yoast-seo'),
+                    ],
+                    'page' => [
+                        'type' => 'Int',
+                        'defaultValue' => 1,
+                        'description' => __('The page number, starting at 1', 'wp-graphql-yoast-seo'),
+                    ],
+                ],
+            ],
+        ],
+    ]);
+
     register_graphql_object_type('SEOConfig', [
         'description' => __('The Yoast SEO site level configuration data', 'wp-graphql-yoast-seo'),
         'fields' => [
@@ -440,6 +500,7 @@ add_action('graphql_register_types', function () {
             'contentTypes' => ['type' => 'SEOContentTypes'],
             'taxonomyArchives' => ['type' => 'SEOTaxonomyTypes'],
             'advanced' => ['type' => 'SEOAdvanced'],
+            'schemaAggregation' => ['type' => 'SEOSchemaAggregation'],
         ],
     ]);
 

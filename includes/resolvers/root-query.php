@@ -72,6 +72,9 @@ add_action('graphql_register_types', function () {
                 'breadcrumb' => wp_gql_seo_format_string(wp_gql_seo_replace_vars($all['breadcrumbs-404crumb'] ?? null)),
             ];
 
+            // Same check as Yoast's own conditional for registering the endpoints.
+            $aggregationEnabled = ($all['enable_schema_aggregation_endpoint'] ?? false) === true;
+
             return [
                 'contentTypes' => $contentTypes,
                 'taxonomyArchives' => $taxonomyTypes,
@@ -189,6 +192,17 @@ add_action('graphql_register_types', function () {
                     'contentAnalysisActive' => boolval($all['content_analysis_active'] ?? false),
                     'keywordAnalysisActive' => boolval($all['keyword_analysis_active'] ?? false),
                     'inclusiveLanguageAnalysisActive' => boolval($all['inclusive_language_analysis_active'] ?? false),
+                ],
+                'schemaAggregation' => [
+                    'enabled' => $aggregationEnabled,
+                    'map' => function ($source, array $args, AppContext $context) use ($aggregationEnabled) {
+                        return $aggregationEnabled ? wp_gql_seo_get_schema_aggregation_map($context) : null;
+                    },
+                    'raw' => function ($source, array $args, AppContext $context) use ($aggregationEnabled) {
+                        return $aggregationEnabled
+                            ? wp_gql_seo_get_schema_aggregation_raw($args['contentType'], $args['page'] ?? 1, $context)
+                            : null;
+                    },
                 ],
             ];
         },

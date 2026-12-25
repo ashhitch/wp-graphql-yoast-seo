@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `seo { schemaAggregation { enabled map { contentType page url lastModified } raw(contentType: POST, page: 1) } }` exposes Yoast SEO's Schema Aggregation feature (Yoast SEO 27.1+, off by default in Yoast). A request can read up to 5 different pages; change this with the `wp_gql_seo_schema_aggregation_max_pages` filter.
 - PHPUnit integration suite run via `@wordpress/env` (`pnpm test`), with a GraphQL schema snapshot test (`pnpm test:update-snapshots`) and a Tests CI workflow.
 - PHPCS: `testVersion` now set at the ruleset top level so PHPCompatibility checks actually run; `composer run phpcs` / `phpcbf` scripts; lint packages moved to `require-dev`.
 
